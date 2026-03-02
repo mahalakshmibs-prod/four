@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  // Cache-buster: if version mismatch, unregister all SWs and hard reload
+  (function(){
+    var VERSION = '8';
+    if (localStorage.getItem('pz_version') !== VERSION) {
+      localStorage.setItem('pz_version', VERSION);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          var promises = regs.map(function(r){ return r.unregister(); });
+          Promise.all(promises).then(function() {
+            // Clear all caches too
+            if ('caches' in window) {
+              caches.keys().then(function(keys){
+                return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+              }).then(function(){
+                window.location.reload(true);
+              });
+            } else {
+              window.location.reload(true);
+            }
+          });
+        });
+      }
+    }
+  })();
+</script>
+<meta charset="utf-8"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>PayZapp Search · Prototype</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0A1F44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PayZapp">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>
+  :root { --pz-blue: #004D9C; --pz-navy: #0A1F44; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: #0A1F44;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 48px;
+  }
+
+  /* Header */
+  .header {
+    width: 100%;
+    max-width: 480px;
+    padding: 52px 24px 32px;
+    text-align: center;
+  }
+  .logo-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .logo-dot {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #60CFFF, #004D9C);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-text { font-size: 18px; font-weight: 800; color: white; letter-spacing: -0.02em; }
+  .header-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .header-sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.5;
+  }
+
+  /* Cards */
+  .cards { width: 100%; max-width: 480px; padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .variant-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-decoration: none;
+    transition: background 0.15s, transform 0.15s;
+    cursor: pointer;
+  }
+  .variant-card:hover { background: rgba(255,255,255,0.1); transform: translateY(-1px); }
+  .variant-card:active { background: rgba(255,255,255,0.14); transform: translateY(0); }
+
+  .card-num {
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+    font-weight: 900;
+    color: white;
+  }
+  .num-1 { background: linear-gradient(135deg, #3B82F6, #1D4ED8); }
+  .num-2 { background: linear-gradient(135deg, #0EA5E9, #0369A1); }
+  .num-3 { background: linear-gradient(135deg, #10B981, #047857); }
+  .num-4 { background: linear-gradient(135deg, #F59E0B, #B45309); }
+
+  .card-body { flex: 1; min-width: 0; }
+  .card-title { font-size: 15px; font-weight: 700; color: white; margin-bottom: 3px; }
+  .card-desc { font-size: 12px; color: rgba(255,255,255,0.5); line-height: 1.4; }
+
+  .card-tags { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .tag {
+    font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 99px;
+    letter-spacing: 0.03em;
+  }
+  .tag-blue { background: rgba(59,130,246,0.2); color: #93C5FD; }
+  .tag-green { background: rgba(16,185,129,0.2); color: #6EE7B7; }
+  .tag-amber { background: rgba(245,158,11,0.2); color: #FCD34D; }
+  .tag-red { background: rgba(239,68,68,0.2); color: #FCA5A5; }
+
+  .card-arrow {
+    font-family: 'Material Symbols Outlined';
+    font-size: 20px;
+    color: rgba(255,255,255,0.3);
+    flex-shrink: 0;
+  }
+
+  /* Divider */
+  .section-label {
+    width: 100%;
+    max-width: 480px;
+    padding: 24px 20px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+  }
+
+  /* Footer note */
+  .footer-note {
+    margin-top: 32px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+    text-align: center;
+    padding: 0 24px;
+    line-height: 1.6;
+  }
+
+  .ms { font-family:'Material Symbols Outlined'; font-weight:normal; font-style:normal; line-height:1; display:inline-block; -webkit-font-smoothing:antialiased; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-mark">
+    <div class="logo-dot">
+      <span class="ms" style="font-size:18px;color:white;">search</span>
+    </div>
+    <span class="logo-text">PayZapp</span>
+  </div>
+  <div class="header-title">Search Experience<br/>Prototype</div>
+  <div class="header-sub">During Search · 4 Variants<br/>Tap any variant to explore the full flow</div>
+</div>
+
+<div class="section-label">During Search Variants</div>
+
+<div class="cards">
+
+  <a href="v1.html" class="variant-card">
+    <div class="card-num num-1">1</div>
+    <div class="card-body">
+      <div class="card-title">1 Character Input</div>
+      <div class="card-desc">High ambiguity state. Frequency and recency drive ranking. Mixed entity list — contact above utility.</div>
+      <div class="card-tags">
+        <span class="tag tag-blue">No Subtext</span>
+        <span class="tag tag-blue">1 Char</span>
+        <span class="tag tag-blue">Frequency Ranked</span>
+      </div>
+    </div>
+    <span class="card-arrow">chevron_right</span>
+  </a>
+
+  <a href="v2.html" class="variant-card">
+    <div class="card-num num-2">2</div>
+    <div class="card-body">
+      <div class="card-title">3 Character Input</div>
+      <div class="card-desc">Intent forming. Recharge cluster surfaces as equal siblings. Offer treated same as utility.</div>
+      <div class="card-tags">
+        <span class="tag tag-blue">No Subtext</span>
+        <span class="tag tag-blue">3 Chars</span>
+        <span class="tag tag-blue">Precision Ranked</span>
+      </div>
+    </div>
+    <span class="card-arrow">chevron_right</span>
+  </a>
+
+  <a href="v3.html" class="variant-card">
+    <div class="card-num num-3">3</div>
+    <div class="card-body">
+      <div class="card-title">3 Character Input · With Subtext</div>
+      <div class="card-desc">Same ranking as Variant 2. Subtext added to every row. Direct A/B comparison for visual weight evaluation.</div>
+      <div class="card-tags">
+        <span class="tag tag-green">With Subtext</span>
+        <span class="tag tag-green">3 Chars</span>
+        <span class="tag tag-green">A/B vs V2</span>
+      </div>
+    </div>
+    <span class="card-arrow">chevron_right</span>
+  </a>
+
+  <a href="v4.html" class="variant-card">
+    <div class="card-num num-4">4</div>
+    <div class="card-body">
+      <div class="card-title">Zero Match State</div>
+      <div class="card-desc">Unrecognised input. Recovery surface with 3 popular category tiles. Tests fallback experience.</div>
+      <div class="card-tags">
+        <span class="tag tag-amber">Zero Results</span>
+        <span class="tag tag-amber">Fallback UI</span>
+        <span class="tag tag-amber">Recovery Tiles</span>
+      </div>
+    </div>
+    <span class="card-arrow">chevron_right</span>
+  </a>
+
+</div>
+
+<div class="footer-note">
+  Each variant includes the full flow: Home → Pre-Search → During Search.<br/>
+  Tap the search icon on the home screen to begin.
+</div>
+
+<script>
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
